@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from persistencia.db import init_db
@@ -14,6 +14,7 @@ from pipeline.gestor import (
     registrar_por_voz,
     registrar_refeicao_por_ia,
 )
+from ui.pwa_icons import gerar_icone_png
 
 load_dotenv()
 
@@ -48,6 +49,51 @@ def pagina_inicial():
 @app.get("/manifest.json")
 def manifesto_pwa():
     return FileResponse(WEB_DIR / "manifest.json", media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse(
+        WEB_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/"},
+    )
+
+
+@app.get("/icons/icon-192.png")
+def icone_192():
+    return Response(
+        content=gerar_icone_png(192, False),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/icons/icon-512.png")
+def icone_512():
+    return Response(
+        content=gerar_icone_png(512, False),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/icons/icon-512-maskable.png")
+def icone_512_maskable():
+    return Response(
+        content=gerar_icone_png(512, True),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/icons/apple-touch-icon.png")
+def icone_apple():
+    return Response(
+        content=gerar_icone_png(180, False),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @app.get("/api/saude")

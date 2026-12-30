@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Restart" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <title>Restart</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
@@ -34,41 +39,53 @@
 
   <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
 
-    <header class="flex items-center justify-between">
+    <header class="flex items-center justify-between gap-2">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-emerald-400">Restart</h1>
         <p id="data-atual" class="text-xs text-slate-400">Carregando...</p>
       </div>
-      <button onclick="carregarResumo()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 active:scale-95 transition">
-        Atualizar
-      </button>
+      <div class="flex items-center gap-2">
+        <button id="btn-instalar" onclick="instalarPwa()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300 active:scale-95 transition">
+          Instalar app
+        </button>
+        <button onclick="carregarResumo()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 active:scale-95 transition">
+          Atualizar
+        </button>
+      </div>
     </header>
 
     <div id="alerta" class="hidden rounded-2xl p-3 text-sm font-medium"></div>
 
-    <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-lg">
-      <div class="flex items-baseline justify-between">
-        <span class="text-xs uppercase tracking-wider text-slate-400">Saldo Calorico (Deficit)</span>
-        <span id="gasto-detalhe" class="text-xs text-slate-400">TMB 2700 + Treino 0</span>
+    <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-lg space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs uppercase tracking-wider text-slate-400">Deficit Atual do Dia</span>
+        <span id="badge-status-deficit" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+          Carregando
+        </span>
       </div>
 
-      <div class="mt-1 flex items-baseline gap-2">
-        <span id="saldo-calorico" class="text-4xl font-extrabold text-emerald-400">0</span>
-        <span class="text-sm text-slate-400">kcal disponiveis</span>
+      <div class="flex items-baseline gap-2">
+        <span id="deficit-valor" class="text-4xl font-extrabold text-emerald-400">0</span>
+        <span id="deficit-unidade" class="text-sm text-slate-400">kcal de deficit</span>
       </div>
 
-      <div class="mt-4 w-full bg-slate-800 rounded-full h-3 overflow-hidden">
-        <div id="barra-calorias" class="bg-emerald-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+      <p id="deficit-faixa-detalhe" class="text-xs text-slate-400">
+        Faixa moderada de referencia: 300 a 600 kcal de deficit
+      </p>
+
+      <div id="aviso-deficit-agressivo" class="hidden rounded-2xl bg-amber-500/15 border border-amber-500/35 px-3 py-2 text-xs text-amber-200">
+        Deficit acima de 1000 kcal. O objetivo do Restart e constancia sustentavel, nao restricao radical.
       </div>
 
-      <div class="mt-3 grid grid-cols-2 gap-3 text-center">
+      <div class="grid grid-cols-2 gap-3 text-center pt-1">
         <div class="bg-slate-950/60 rounded-2xl p-2.5">
-          <p class="text-xs text-slate-400">Ingerido</p>
-          <p id="calorias-ingeridas" class="text-lg font-bold text-slate-100">0 kcal</p>
+          <p class="text-xs text-slate-400">Ingerido (faixa)</p>
+          <p id="calorias-ingeridas" class="text-base font-bold text-slate-100">0 kcal</p>
         </div>
         <div class="bg-slate-950/60 rounded-2xl p-2.5">
-          <p class="text-xs text-slate-400">Gasto Total</p>
-          <p id="gasto-total" class="text-lg font-bold text-sky-400">0 kcal</p>
+          <p class="text-xs text-slate-400">Gasto do Dia</p>
+          <p id="gasto-total" class="text-base font-bold text-sky-400">2700 kcal</p>
+          <p id="gasto-detalhe" class="text-[11px] text-slate-500 mt-0.5">TMB 2700 + Treino 0</p>
         </div>
       </div>
     </section>
@@ -154,11 +171,48 @@
     let mediaRecorder = null;
     let audioChunks = [];
     let gravando = false;
+    let eventoInstalacao = null;
 
     const MESES = [
       "janeiro", "fevereiro", "marco", "abril", "maio", "junho",
       "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
     ];
+
+    const ROTULOS_REFEICAO = {
+      CAFE_DA_MANHA: "Cafe da manha",
+      LANCHE_MANHA: "Lanche da manha",
+      ALMOCO: "Almoco",
+      LANCHE_TARDE: "Lanche da tarde",
+      JANTAR: "Jantar",
+      CEIA: "Ceia",
+      OUTRO: "Refeicao"
+    };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      eventoInstalacao = event;
+      document.getElementById("btn-instalar").classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      eventoInstalacao = null;
+      document.getElementById("btn-instalar").classList.add("hidden");
+      mostrarAlerta("Restart instalado na tela inicial.");
+    });
+
+    async function instalarPwa() {
+      if (!eventoInstalacao) return;
+      eventoInstalacao.prompt();
+      await eventoInstalacao.userChoice;
+      eventoInstalacao = null;
+      document.getElementById("btn-instalar").classList.add("hidden");
+    }
 
     function formatarDataBR(iso) {
       if (!iso || !iso.includes("-")) return iso || "";
@@ -250,29 +304,87 @@
       }
     }
 
+    function formatarFaixaKcal(minVal, maxVal) {
+      const a = Math.round(minVal || 0);
+      const b = Math.round(maxVal || 0);
+      if (a === b) return a + " kcal";
+      return a + " a " + b + " kcal";
+    }
+
     function atualizarTela(dados) {
       document.getElementById("data-atual").textContent = formatarDataBR(dados.data);
       document.getElementById("gasto-detalhe").textContent =
         "TMB " + Math.round(dados.tmb_base) + " + Treino " + Math.round(dados.calorias_treino);
 
-      const saldoEl = document.getElementById("saldo-calorico");
-      const saldo = Math.round(dados.saldo_calorico);
-      saldoEl.textContent = saldo;
-      saldoEl.className = saldo >= 0
-        ? "text-4xl font-extrabold text-emerald-400"
-        : "text-4xl font-extrabold text-rose-400";
+      const valorEl = document.getElementById("deficit-valor");
+      const unidadeEl = document.getElementById("deficit-unidade");
+      const badgeEl = document.getElementById("badge-status-deficit");
+      const faixaEl = document.getElementById("deficit-faixa-detalhe");
+      const avisoEl = document.getElementById("aviso-deficit-agressivo");
 
-      document.getElementById("calorias-ingeridas").textContent = Math.round(dados.calorias_ingeridas) + " kcal";
+      const status = dados.status_deficit || "sem_registros";
+      const deficit = Math.round(dados.deficit_atual || 0);
+      const alvoMin = Math.round(dados.deficit_alvo_min || 300);
+      const alvoMax = Math.round(dados.deficit_alvo_max || 600);
+      const limiteAgressivo = Math.round(dados.deficit_limite_agressivo || 1000);
+
+      if (status === "sem_registros") {
+        valorEl.textContent = "Sem registros";
+        valorEl.className = "text-2xl font-bold text-slate-300";
+        unidadeEl.textContent = "";
+        badgeEl.textContent = "Inicio do dia";
+        badgeEl.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300";
+        faixaEl.textContent = "Faixa moderada de referencia: " + alvoMin + " a " + alvoMax + " kcal de deficit ao fim do dia.";
+        avisoEl.classList.add("hidden");
+      } else if (status === "superavit") {
+        valorEl.textContent = "+" + Math.abs(deficit);
+        valorEl.className = "text-4xl font-extrabold text-rose-400";
+        unidadeEl.textContent = "kcal acima do gasto";
+        badgeEl.textContent = "Superavit";
+        badgeEl.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300";
+        faixaEl.textContent = dados.mensagem_deficit + ". Referencia moderada: " + alvoMin + " a " + alvoMax + " kcal.";
+        avisoEl.classList.add("hidden");
+      } else {
+        valorEl.textContent = deficit;
+        unidadeEl.textContent = "kcal de deficit estimado";
+
+        if (status === "na_faixa") {
+          valorEl.className = "text-4xl font-extrabold text-emerald-400";
+          badgeEl.textContent = "Faixa moderada";
+          badgeEl.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300";
+          avisoEl.classList.add("hidden");
+        } else if (status === "deficit_leve") {
+          valorEl.className = "text-4xl font-extrabold text-sky-400";
+          badgeEl.textContent = "Deficit leve";
+          badgeEl.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300";
+          avisoEl.classList.add("hidden");
+        } else if (status === "deficit_elevado") {
+          valorEl.className = "text-4xl font-extrabold text-amber-300";
+          badgeEl.textContent = "Deficit elevado";
+          badgeEl.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200";
+          avisoEl.classList.add("hidden");
+        } else {
+          valorEl.className = "text-4xl font-extrabold text-amber-400";
+          badgeEl.textContent = "Muito restritivo";
+          badgeEl.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/25 text-amber-200";
+          avisoEl.textContent =
+            "Deficit parcial acima de " + limiteAgressivo +
+            " kcal. Se ainda faltam refeicoes hoje, siga normalmente; evite encerrar o dia em restricao radical.";
+          avisoEl.classList.remove("hidden");
+        }
+
+        const dMin = Math.round(dados.deficit_min || deficit);
+        const dMax = Math.round(dados.deficit_max || deficit);
+        const faixaTexto = dMin === dMax ? dMin + " kcal" : dMin + " a " + dMax + " kcal";
+        faixaEl.textContent =
+          "Estimativa em faixa: " + faixaTexto + " (referencia moderada: " + alvoMin + " a " + alvoMax + " kcal).";
+      }
+
+      document.getElementById("calorias-ingeridas").textContent = formatarFaixaKcal(
+        dados.calorias_ingeridas_min,
+        dados.calorias_ingeridas_max
+      );
       document.getElementById("gasto-total").textContent = Math.round(dados.gasto_total) + " kcal";
-
-      const percCal = dados.gasto_total > 0
-        ? Math.min(100, Math.round((dados.calorias_ingeridas / dados.gasto_total) * 100))
-        : 0;
-      const barraCal = document.getElementById("barra-calorias");
-      barraCal.style.width = percCal + "%";
-      barraCal.className = dados.calorias_ingeridas > dados.gasto_total
-        ? "bg-rose-500 h-3 rounded-full transition-all duration-300"
-        : "bg-emerald-500 h-3 rounded-full transition-all duration-300";
 
       document.getElementById("proteina-atual").textContent = Math.round(dados.proteina_g);
       document.getElementById("proteina-meta").textContent = Math.round(dados.meta_proteina_g);
@@ -294,18 +406,28 @@
         return;
       }
 
-      lista.innerHTML = dados.refeicoes.map(item => `
-        <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-3 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-xs text-slate-400">${escaparHtml(item.hora)}</p>
-            <p class="text-sm text-slate-100 font-medium truncate">${escaparHtml(item.descricao)}</p>
+      lista.innerHTML = dados.refeicoes.map(item => {
+        const tipoRotulo = ROTULOS_REFEICAO[item.tipo_refeicao] || "Refeicao";
+        const faixaItem = formatarFaixaKcal(item.calorias_min, item.calorias_max);
+        const itensHtml = (item.itens_detectados && item.itens_detectados.length > 0)
+          ? '<p class="text-[11px] text-slate-400 mt-1 truncate">' +
+            escaparHtml(item.itens_detectados.join(", ")) + "</p>"
+          : "";
+
+        return `
+          <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-3 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-[11px] text-slate-400">${escaparHtml(item.hora)} · ${escaparHtml(tipoRotulo)}</p>
+              <p class="text-sm text-slate-100 font-medium">${escaparHtml(item.descricao)}</p>
+              ${itensHtml}
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-xs font-bold text-emerald-400">${escaparHtml(faixaItem)}</p>
+              <p class="text-xs text-amber-400 mt-0.5">${Math.round(item.proteina_g)}g prot</p>
+            </div>
           </div>
-          <div class="text-right shrink-0">
-            <p class="text-sm font-bold text-emerald-400">${Math.round(item.calorias)} kcal</p>
-            <p class="text-xs text-amber-400">${Math.round(item.proteina_g)}g prot</p>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     async function carregarResumo(silencioso = false) {
@@ -366,9 +488,9 @@
         campo.value = "";
 
         if (modoAtual === "refeicao") {
+          const faixa = formatarFaixaKcal(dados.analise.calories_min, dados.analise.calories_max);
           mostrarAlerta(
-            "Salvo: " + Math.round(dados.analise.calorias) + " kcal e " +
-            Math.round(dados.analise.proteina_g) + "g de proteina."
+            "Salvo: " + faixa + " e " + Math.round(dados.analise.protein_g) + "g de proteina."
           );
         } else {
           mostrarAlerta("Treino salvo: +" + Math.round(dados.analise.calorias_gastas) + " kcal gastas.");
@@ -451,9 +573,10 @@
         } else if (dados.tipo === "atividade") {
           mostrarAlerta('Voz ("' + dados.transcricao + '"): +' + Math.round(dados.analise.calorias_gastas) + " kcal gastas.");
         } else {
+          const faixa = formatarFaixaKcal(dados.analise.calories_min, dados.analise.calories_max);
           mostrarAlerta(
-            'Voz ("' + dados.transcricao + '"): ' + Math.round(dados.analise.calorias) +
-            " kcal e " + Math.round(dados.analise.proteina_g) + "g proteina."
+            'Voz ("' + dados.transcricao + '"): ' + faixa +
+            " e " + Math.round(dados.analise.protein_g) + "g proteina."
           );
         }
       } catch (err) {

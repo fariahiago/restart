@@ -23,10 +23,14 @@ def registrar_refeicao_por_ia(
     registro_id = salvar_refeicao(
         descricao=analise["descricao"],
         calorias=analise["calorias"],
-        proteina_g=analise["proteina_g"],
-        carboidrato_g=analise["carboidrato_g"],
-        gordura_g=analise["gordura_g"],
-        confianca=analise["confianca"],
+        calorias_min=analise["calories_min"],
+        calorias_max=analise["calories_max"],
+        proteina_g=analise["protein_g"],
+        carboidrato_g=analise["carbs_g"],
+        gordura_g=analise["fat_g"],
+        confianca=analise["confidence_pct"],
+        tipo_refeicao=analise["meal_type"],
+        itens_detectados=analise["detected_items"],
     )
     return {
         "id": registro_id,
