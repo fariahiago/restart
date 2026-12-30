@@ -1,0 +1,8 @@
+.env
+venv/
+__pycache__/
+*.pyc
+restart.db
+*.m4a
+*.webm
+*.mp3
