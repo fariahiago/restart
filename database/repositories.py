@@ -367,3 +367,55 @@ def salvar_relatorio_semanal(
     session.add(report)
     session.flush()
     return report
+
+def obter_ultimo_checkin(session: Session, user_id: str) -> Optional[MonthlyCheckin]:
+    stmt = (
+        select(MonthlyCheckin)
+        .where(MonthlyCheckin.user_id == user_id)
+        .order_by(MonthlyCheckin.date.desc(), MonthlyCheckin.id.desc())
+        .limit(1)
+    )
+    return session.execute(stmt).scalar_one_or_none()
+
+
+def atualizar_refeicao(
+    session: Session,
+    user_id: str,
+    meal_id: int,
+    kcal_min: float,
+    kcal_max: float,
+    description: Optional[str] = None,
+    meal_type: Optional[str] = None,
+    protein_g: Optional[float] = None,
+    carbs_g: Optional[float] = None,
+    fat_g: Optional[float] = None,
+    confidence_pct: Optional[int] = None,
+    satiety_post: Optional[int] = None,
+    detected_items: Optional[List[str]] = None,
+) -> MealLog:
+    meal = session.get(MealLog, meal_id)
+    if meal is None or meal.user_id != user_id:
+        raise ValueError("Refeicao nao encontrada para este usuario.")
+
+    c_min, c_max = (kcal_min, kcal_max) if kcal_min <= kcal_max else (kcal_max, kcal_min)
+    meal.kcal_min = c_min
+    meal.kcal_max = c_max
+    if description is not None:
+        meal.description = description
+    if meal_type is not None:
+        meal.meal_type = meal_type
+    if protein_g is not None:
+        meal.protein_g = protein_g
+    if carbs_g is not None:
+        meal.carbs_g = carbs_g
+    if fat_g is not None:
+        meal.fat_g = fat_g
+    if confidence_pct is not None:
+        meal.confidence_pct = confidence_pct
+    if satiety_post is not None:
+        meal.satiety_post = satiety_post
+    if detected_items is not None:
+        meal.detected_items_json = json.dumps(detected_items, ensure_ascii=False)
+
+    session.flush()
+    return meal

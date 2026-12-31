@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restart v2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-24 font-sans">
+
+  <header class="sticky top-0 z-20 bg-slate-950/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div>
+      <h1 class="text-lg font-bold tracking-tight text-emerald-400">Restart</h1>
+      <p id="headerSub" class="text-xs text-slate-400">Carregando...</p>
+    </div>
+    <span id="badgeEscalaHeader" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">...</span>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <div id="toast" class="hidden rounded-xl px-4 py-3 text-sm font-medium bg-emerald-900/80 border border-emerald-500/40 text-emerald-100"></div>
+
+    <!-- ABA HOJE -->
+    <section id="tab-hoje" class="space-y-4">
+      <div id="cardSemPerfil" class="hidden rounded-2xl p-4 bg-amber-950/60 border border-amber-500/40">
+        <p class="text-sm text-amber-200 font-medium">Finalize seu cadastro inicial na aba Perfil para ativar o calculo das 30 formulas de TMB.</p>
+        <button onclick="abrirAba('perfil')" class="mt-3 w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm">Ir para Perfil</button>
+      </div>
+
+      <div id="cardDeficit" class="rounded-2xl p-4 bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs uppercase tracking-wider text-slate-400">Deficit de Hoje</span>
+          <span id="badgeEscala" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200">...</span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="valDeficit" class="text-3xl font-extrabold">0</span>
+          <span class="text-sm text-slate-400">kcal</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-center">
+          <div>
+            <p class="text-[11px] text-slate-400">TMB Media</p>
+            <p id="valTmb" class="text-sm font-bold">0</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400">Atividades</p>
+            <p id="valAtiv" class="text-sm font-bold text-sky-400">+0</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400">Ingerido</p>
+            <p id="valIngerido" class="text-sm font-bold text-amber-300">0</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="rounded-2xl p-4 bg-slate-900 border border-slate-800">
+          <p class="text-xs text-slate-400">Proteina</p>
+          <p id="valProt" class="text-xl font-bold mt-1">0g</p>
+          <p id="metaProt" class="text-xs text-slate-500">Meta: 160g</p>
+        </div>
+        <div class="rounded-2xl p-4 bg-slate-900 border border-slate-800">
+          <p class="text-xs text-slate-400">Agua</p>
+          <p id="valAguaResumo" class="text-xl font-bold text-sky-400 mt-1">0 ml</p>
+          <p id="metaAguaResumo" class="text-xs text-slate-500">Meta: 3500 ml</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl p-4 bg-slate-900 border border-slate-800 space-y-2">
+        <div class="flex justify-between items-center">
+          <h2 class="text-sm font-semibold text-slate-200">Refeicoes de Hoje</h2>
+          <button onclick="abrirAba('registrar')" class="text-xs text-emerald-400 font-semibold">+ Nova</button>
+        </div>
+        <div id="listaRefeicoes" class="space-y-2 text-sm text-slate-400">Nenhuma refeicao registrada hoje.</div>
+      </div>
+
+      <div class="rounded-2xl p-4 bg-slate-900 border border-slate-800 space-y-2">
+        <h2 class="text-sm font-semibold text-slate-200">Atividades de Hoje</h2>
+        <div id="listaAtividades" class="space-y-2 text-sm text-slate-400">Nenhuma atividade registrada hoje.</div>
+      </div>
+    </section>
+
+    <!-- ABA AGUA -->
+    <section id="tab-agua" class="hidden space-y-4">
+      <div class="rounded-2xl p-6 bg-slate-900 border border-slate-800 text-center space-y-3">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Hidratacao Diaria</p>
+        <p id="aguaGrande" class="text-4xl font-extrabold text-sky-400">0 ml</p>
+        <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+          <div id="barraAgua" class="bg-sky-400 h-3 transition-all" style="width: 0%"></div>
+        </div>
+        <p id="aguaMetaTxt" class="text-xs text-slate-400">Meta: 3500 ml</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="registrarAgua(250)" class="py-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500 font-bold text-sky-300">+ 250 ml</button>
+        <button onclick="registrarAgua(300)" class="py-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500 font-bold text-sky-300">+ 300 ml</button>
+        <button onclick="registrarAgua(500)" class="py-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500 font-bold text-sky-300">+ 500 ml</button>
+        <button onclick="registrarAgua(1000)" class="py-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500 font-bold text-sky-300">+ 1000 ml</button>
+      </div>
+    </section>
+
+    <!-- ABA REGISTRAR -->
+    <section id="tab-registrar" class="hidden space-y-4">
+      <div class="grid grid-cols-3 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+        <button onclick="abrirSubReg('refeicao')" id="btnSubRef" class="py-2 rounded-lg bg-emerald-500 text-slate-950">Refeicao</button>
+        <button onclick="abrirSubReg('atividade')" id="btnSubAtiv" class="py-2 rounded-lg text-slate-300">Atividade</button>
+        <button onclick="abrirSubReg('bemestar')" id="btnSubBem" class="py-2 rounded-lg text-slate-300">Bem estar</button>
+      </div>
+
+      <form id="formRefeicao" onsubmit="enviarRefeicao(event)" class="rounded-2xl p-4 bg-slate-900 border border-slate-800 space-y-3">
+        <p class="text-sm font-semibold">Registrar Refeicao</p>
+        <div>
+          <label for="refTexto" class="block text-xs font-medium text-slate-400 mb-1">Descricao da refeicao</label>
+          <textarea id="refTexto" rows="3" placeholder="Ex: Almocei 200g de alcatra grelhada, 150g de mandioca e salada" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="refKcalMin" class="block text-xs font-medium text-slate-400 mb-1">Calorias minimas (opcional)</label>
+            <input id="refKcalMin" type="number" step="1" placeholder="Deixe vazio para IA" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="refKcalMax" class="block text-xs font-medium text-slate-400 mb-1">Calorias maximas (opcional)</label>
+            <input id="refKcalMax" type="number" step="1" placeholder="Deixe vazio para IA" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="refProt" class="block text-xs font-medium text-slate-400 mb-1">Proteina em gramas (opcional)</label>
+            <input id="refProt" type="number" step="0.1" placeholder="Ex: 45" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="refSaciedade" class="block text-xs font-medium text-slate-400 mb-1">Saciedade pos refeicao (1 a 10)</label>
+            <input id="refSaciedade" type="number" min="1" max="10" placeholder="1 a 10" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Salvar Refeicao</button>
+      </form>
+
+      <form id="formAtividade" onsubmit="enviarAtividade(event)" class="hidden rounded-2xl p-4 bg-slate-900 border border-slate-800 space-y-3">
+        <p class="text-sm font-semibold">Registrar Atividade Fisica</p>
+        <div>
+          <label for="ativTexto" class="block text-xs font-medium text-slate-400 mb-1">Atividade realizada</label>
+          <input id="ativTexto" type="text" placeholder="Ex: 60 minutos de bicicleta ergonomica moderada" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ativDuracao" class="block text-xs font-medium text-slate-400 mb-1">Duracao (minutos)</label>
+            <input id="ativDuracao" type="number" placeholder="Ex: 60" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="ativKcal" class="block text-xs font-medium text-slate-400 mb-1">Gasto em kcal (opcional)</label>
+            <input id="ativKcal" type="number" step="1" placeholder="Deixe vazio para IA" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">Salvar Atividade</button>
+      </form>
+
+      <form id="formBemEstar" onsubmit="enviarBemEstar(event)" class="hidden rounded-2xl p-4 bg-slate-900 border border-slate-800 space-y-3">
+        <p class="text-sm font-semibold">Registro Diario de Bem Estar</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="beSono" class="block text-xs font-medium text-slate-400 mb-1">Horas de sono</label>
+            <input id="beSono" type="number" step="0.5" placeholder="Ex: 7.5" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="beSonoQ" class="block text-xs font-medium text-slate-400 mb-1">Qualidade do sono (1 a 10)</label>
+            <input id="beSonoQ" type="number" min="1" max="10" placeholder="1 a 10" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="beHumor" class="block text-xs font-medium text-slate-400 mb-1">Humor (1 a 10)</label>
+            <input id="beHumor" type="number" min="1" max="10" placeholder="1 a 10" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="beAnsiedade" class="block text-xs font-medium text-slate-400 mb-1">Ansiedade (1 a 10)</label>
+            <input id="beAnsiedade" type="number" min="1" max="10" placeholder="1 a 10" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="beEstresse" class="block text-xs font-medium text-slate-400 mb-1">Estresse (1 a 10)</label>
+            <input id="beEstresse" type="number" min="1" max="10" placeholder="1 a 10" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="beFome" class="block text-xs font-medium text-slate-400 mb-1">Fome no dia (1 a 10)</label>
+            <input id="beFome" type="number" min="1" max="10" placeholder="1 a 10" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-violet-500 text-slate-950 font-bold text-sm">Salvar Bem Estar</button>
+      </form>
+    </section>
+
+    <!-- ABA PERFIL E CICLO -->
+    <section id="tab-perfil" class="hidden space-y-4">
+      <form onsubmit="salvarPerfil(event)" class="rounded-2xl p-4 bg-slate-900 border border-slate-800 space-y-3">
+        <div>
+          <p class="text-sm font-semibold">Perfil e Avaliacao Mensal</p>
+          <p class="text-xs text-slate-400">Calculo automatico da TMB por ate 30 equacoes cientificas</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pNome" class="block text-xs font-medium text-slate-400 mb-1">Nome *</label>
+            <input id="pNome" type="text" required placeholder="Seu nome" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pSexo" class="block text-xs font-medium text-slate-400 mb-1">Sexo biologico *</label>
+            <select id="pSexo" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm">
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </div>
+          <div>
+            <label for="pAltura" class="block text-xs font-medium text-slate-400 mb-1">Altura (cm) *</label>
+            <input id="pAltura" type="number" step="0.1" required placeholder="Ex: 183" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pPeso" class="block text-xs font-medium text-slate-400 mb-1">Peso atual (kg) *</label>
+            <input id="pPeso" type="number" step="0.1" required placeholder="Ex: 95.5" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pIdade" class="block text-xs font-medium text-slate-400 mb-1">Idade (anos) *</label>
+            <input id="pIdade" type="number" required placeholder="Ex: 31" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pDeficit" class="block text-xs font-medium text-slate-400 mb-1">Meta de deficit diario (max 1000 kcal) *</label>
+            <input id="pDeficit" type="number" step="10" required value="500" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pPescoco" class="block text-xs font-medium text-slate-400 mb-1">Pescoco em cm (opcional, Navy BF)</label>
+            <input id="pPescoco" type="number" step="0.1" placeholder="Ex: 40" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pCintura" class="block text-xs font-medium text-slate-400 mb-1">Cintura em cm (opcional, Navy BF)</label>
+            <input id="pCintura" type="number" step="0.1" placeholder="Ex: 95" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pQuadril" class="block text-xs font-medium text-slate-400 mb-1">Quadril em cm (opcional, feminino)</label>
+            <input id="pQuadril" type="number" step="0.1" placeholder="Ex: 100" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pAguaMeta" class="block text-xs font-medium text-slate-400 mb-1">Meta diaria de agua (ml)</label>
+            <input id="pAguaMeta" type="number" value="4000" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div class="col-span-2">
+            <label for="pProtMeta" class="block text-xs font-medium text-slate-400 mb-1">Meta diaria de proteina (g)</label>
+            <input id="pProtMeta" type="number" value="180" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Calcular TMB e Salvar</button>
+      </form>
+
+      <form onsubmit="criarCiclo(event)" class="rounded-2xl p-4 bg-slate-900 border border-slate-800 space-y-3">
+        <div>
+          <p class="text-sm font-semibold">Novo Ciclo de Meta</p>
+          <p class="text-xs text-slate-400">Duracao livre a partir de 15 dias</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="cDias" class="block text-xs font-medium text-slate-400 mb-1">Duracao do ciclo (dias) *</label>
+            <input id="cDias" type="number" value="30" required class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="cDeficit" class="block text-xs font-medium text-slate-400 mb-1">Deficit diario alvo (kcal)</label>
+            <input id="cDeficit" type="number" value="600" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label for="cMeta" class="block text-xs font-medium text-slate-400 mb-1">Meta principal de processo *</label>
+          <input id="cMeta" type="text" required placeholder="Ex: Registrar todas as refeicoes e bater meta de agua" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm">Criar Ciclo</button>
+        <p id="cicloFeedback" class="text-xs text-rose-300 hidden"></p>
+      </form>
+    </section>
+
+    <!-- ABA EQUIPE (Sprints 3 e 4) -->
+    <section id="tab-equipe" class="hidden rounded-2xl p-5 bg-slate-900 border border-slate-800 space-y-2">
+      <h2 class="text-base font-bold text-emerald-400">Equipe Multidisciplinar e Evolucao</h2>
+      <p class="text-sm text-slate-400">Os 4 agentes especialistas com base RAG (Nutrologo, Psicologo, Educador Fisico e Endocrinologista), alertas comportamentais, correlacoes de Pearson e exportacao em PDF medico entram nas Sprints 3 e 4.</p>
+    </section>
+
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-2 py-2 grid grid-cols-5 text-[11px] font-semibold text-slate-400">
+    <button onclick="abrirAba('hoje')" class="nav-btn text-emerald-400" data-aba="hoje">Hoje</button>
+    <button onclick="abrirAba('agua')" class="nav-btn" data-aba="agua">Agua</button>
+    <button onclick="abrirAba('registrar')" class="nav-btn" data-aba="registrar">Registrar</button>
+    <button onclick="abrirAba('perfil')" class="nav-btn" data-aba="perfil">Perfil</button>
+    <button onclick="abrirAba('equipe')" class="nav-btn" data-aba="equipe">Equipe</button>
+  </nav>
+
+  <script>
+    const CORES = {
+      sky: "bg-sky-500/20 text-sky-300 border border-sky-500/40",
+      emerald: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40",
+      amber: "bg-amber-500/20 text-amber-300 border border-amber-500/40",
+      orange: "bg-orange-500/20 text-orange-300 border border-orange-500/40",
+      rose: "bg-rose-500/20 text-rose-300 border border-rose-500/40",
+      slate: "bg-slate-800 text-slate-300 border border-slate-700"
+    };
+
+    function toast(msg, erro = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = erro
+        ? "rounded-xl px-4 py-3 text-sm font-medium bg-rose-950/90 border border-rose-500/50 text-rose-200"
+        : "rounded-xl px-4 py-3 text-sm font-medium bg-emerald-950/90 border border-emerald-500/50 text-emerald-200";
+      setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    function abrirAba(nome) {
+      ["hoje", "agua", "registrar", "perfil", "equipe"].forEach(a => {
+        document.getElementById("tab-" + a).classList.toggle("hidden", a !== nome);
+      });
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("text-emerald-400", b.dataset.aba === nome);
+      });
+    }
+
+    function abrirSubReg(sub) {
+      document.getElementById("formRefeicao").classList.toggle("hidden", sub !== "refeicao");
+      document.getElementById("formAtividade").classList.toggle("hidden", sub !== "atividade");
+      document.getElementById("formBemEstar").classList.toggle("hidden", sub !== "bemestar");
+
+      const estilos = {
+        refeicao: ["btnSubRef", "bg-emerald-500 text-slate-950"],
+        atividade: ["btnSubAtiv", "bg-sky-500 text-slate-950"],
+        bemestar: ["btnSubBem", "bg-violet-500 text-slate-950"]
+      };
+      Object.entries(estilos).forEach(([chave, [id, clsAtivo]]) => {
+        const btn = document.getElementById(id);
+        btn.className = chave === sub
+          ? `py-2 rounded-lg ${clsAtivo}`
+          : "py-2 rounded-lg text-slate-300";
+      });
+    }
+
+    async function carregarHoje() {
+      const resp = await fetch("/api/v2/hoje");
+      const data = await resp.json();
+      const r = data.resumo;
+      const t = r.totais;
+
+      document.getElementById("headerSub").textContent = r.perfil
+        ? `${r.perfil.name} | ${r.date_key}`
+        : `Sem perfil cadastrado | ${r.date_key}`;
+
+      document.getElementById("cardSemPerfil").classList.toggle("hidden", !!r.ultimo_checkin);
+
+      const corCls = CORES[t.escala_atual.cor] || CORES.slate;
+      const badge = document.getElementById("badgeEscala");
+      badge.textContent = t.escala_atual.rotulo;
+      badge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${corCls}`;
+
+      const badgeH = document.getElementById("badgeEscalaHeader");
+      badgeH.textContent = `Meta: ${t.escala_meta.rotulo}`;
+      badgeH.className = `text-xs font-semibold px-2.5 py-1 rounded-full ${CORES[t.escala_meta.cor] || CORES.slate}`;
+
+      document.getElementById("valDeficit").textContent = Math.round(t.deficit_atual);
+      document.getElementById("valTmb").textContent = Math.round(t.tmb_media);
+      document.getElementById("valAtiv").textContent = "+" + Math.round(t.kcal_atividades);
+      document.getElementById("valIngerido").textContent = `${Math.round(t.kcal_in_min)} a ${Math.round(t.kcal_in_max)}`;
+
+      const metaP = r.perfil ? r.perfil.protein_goal_g : 160;
+      const metaA = r.perfil ? r.perfil.water_goal_ml : 3500;
+      document.getElementById("valProt").textContent = `${t.proteina_g}g`;
+      document.getElementById("metaProt").textContent = `Meta: ${metaP}g`;
+      document.getElementById("valAguaResumo").textContent = `${t.agua_total_ml} ml`;
+      document.getElementById("metaAguaResumo").textContent = `Meta: ${metaA} ml`;
+
+      document.getElementById("aguaGrande").textContent = `${t.agua_total_ml} ml`;
+      document.getElementById("aguaMetaTxt").textContent = `Meta: ${metaA} ml`;
+      const pctAgua = Math.min(100, Math.round((t.agua_total_ml / metaA) * 100));
+      document.getElementById("barraAgua").style.width = pctAgua + "%";
+
+      const listaRef = document.getElementById("listaRefeicoes");
+      listaRef.innerHTML = r.refeicoes.length
+        ? r.refeicoes.map(m => `
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
+              <div>
+                <p class="text-slate-100 font-medium">${m.description || m.meal_type}</p>
+                <p class="text-xs text-slate-400">${m.hora} | ${Math.round(m.kcal_min)} a ${Math.round(m.kcal_max)} kcal | ${m.protein_g}g prot</p>
+              </div>
+            </div>
+          `).join("")
+        : "Nenhuma refeicao registrada hoje.";
+
+      const listaAtiv = document.getElementById("listaAtividades");
+      listaAtiv.innerHTML = r.atividades.length
+        ? r.atividades.map(a => `
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between">
+              <span class="text-slate-100">${a.type}</span>
+              <span class="text-sky-400 font-semibold">+${Math.round(a.kcal_manual)} kcal</span>
+            </div>
+          `).join("")
+        : "Nenhuma atividade registrada hoje.";
+
+      const dp = data.onboarding.dados_preenchidos || {};
+      if (dp.name && !document.getElementById("pNome").value) {
+        document.getElementById("pNome").value = dp.name;
+        document.getElementById("pSexo").value = dp.sex || "M";
+        document.getElementById("pAltura").value = dp.height_cm || "";
+        document.getElementById("pPeso").value = dp.weight_kg || "";
+        document.getElementById("pDeficit").value = dp.deficit_target_kcal || 500;
+        document.getElementById("pAguaMeta").value = dp.water_goal_ml || 4000;
+        document.getElementById("pProtMeta").value = dp.protein_goal_g || 180;
+        if (dp.neck_cm) document.getElementById("pPescoco").value = dp.neck_cm;
+        if (dp.waist_cm) document.getElementById("pCintura").value = dp.waist_cm;
+        if (dp.hip_cm) document.getElementById("pQuadril").value = dp.hip_cm;
+      }
+    }
+
+    async function registrarAgua(ml) {
+      const resp = await fetch("/api/v2/agua", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount_ml: ml })
+      });
+      const data = await resp.json();
+      toast(data.mensagem);
+      carregarHoje();
+    }
+
+    async function enviarRefeicao(e) {
+      e.preventDefault();
+      const kMin = document.getElementById("refKcalMin").value;
+      const kMax = document.getElementById("refKcalMax").value;
+      const body = {
+        texto: document.getElementById("refTexto").value,
+        kcal_min: kMin ? Number(kMin) : null,
+        kcal_max: kMax ? Number(kMax) : (kMin ? Number(kMin) : null),
+        protein_g: Number(document.getElementById("refProt").value || 0),
+        satiety_post: document.getElementById("refSaciedade").value ? Number(document.getElementById("refSaciedade").value) : null,
+        usar_llm: !kMin
+      };
+      const resp = await fetch("/api/v2/refeicao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await resp.json();
+      toast(data.mensagem);
+      e.target.reset();
+      abrirAba("hoje");
+      carregarHoje();
+    }
+
+    async function enviarAtividade(e) {
+      e.preventDefault();
+      const kcal = document.getElementById("ativKcal").value;
+      const body = {
+        texto: document.getElementById("ativTexto").value,
+        duration_min: document.getElementById("ativDuracao").value ? Number(document.getElementById("ativDuracao").value) : null,
+        kcal_manual: kcal ? Number(kcal) : null,
+        usar_llm: !kcal
+      };
+      const resp = await fetch("/api/v2/atividade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await resp.json();
+      toast(data.mensagem);
+      e.target.reset();
+      abrirAba("hoje");
+      carregarHoje();
+    }
+
+    async function enviarBemEstar(e) {
+      e.preventDefault();
+      const num = id => {
+        const v = document.getElementById(id).value;
+        return v ? Number(v) : null;
+      };
+      const body = {
+        sleep_hours: num("beSono"),
+        sleep_quality: num("beSonoQ"),
+        mood: num("beHumor"),
+        anxiety: num("beAnsiedade"),
+        stress: num("beEstresse"),
+        hunger: num("beFome")
+      };
+      const resp = await fetch("/api/v2/bem-estar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await resp.json();
+      toast(data.mensagem);
+      e.target.reset();
+      abrirAba("hoje");
+    }
+
+    async function salvarPerfil(e) {
+      e.preventDefault();
+      const num = id => {
+        const v = document.getElementById(id).value;
+        return v ? Number(v) : null;
+      };
+      const body = {
+        name: document.getElementById("pNome").value,
+        sex: document.getElementById("pSexo").value,
+        height_cm: Number(document.getElementById("pAltura").value),
+        weight_kg: Number(document.getElementById("pPeso").value),
+        idade: Number(document.getElementById("pIdade").value),
+        deficit_target_kcal: Number(document.getElementById("pDeficit").value),
+        neck_cm: num("pPescoco"),
+        waist_cm: num("pCintura"),
+        hip_cm: num("pQuadril"),
+        water_goal_ml: Number(document.getElementById("pAguaMeta").value || 4000),
+        protein_goal_g: Number(document.getElementById("pProtMeta").value || 180)
+      };
+      const resp = await fetch("/api/v2/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await resp.json();
+      toast(data.mensagem, !data.aprovado);
+      if (data.aprovado) {
+        abrirAba("hoje");
+        carregarHoje();
+      }
+    }
+
+    async function criarCiclo(e) {
+      e.preventDefault();
+      const fb = document.getElementById("cicloFeedback");
+      const body = {
+        dias_ciclo: Number(document.getElementById("cDias").value),
+        deficit_target_kcal: Number(document.getElementById("cDeficit").value),
+        primary_goal: document.getElementById("cMeta").value
+      };
+      const resp = await fetch("/api/v2/ciclo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await resp.json();
+      if (!data.aprovado) {
+        fb.textContent = data.mensagem;
+        fb.classList.remove("hidden");
+        toast(data.mensagem, true);
+      } else {
+        fb.classList.add("hidden");
+        toast(data.mensagem);
+        e.target.reset();
+        carregarHoje();
+      }
+    }
+
+    carregarHoje();
+  </script>
+</body>
+</html>
