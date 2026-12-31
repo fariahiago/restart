@@ -5,3 +5,8 @@ python-dotenv
 python-multipart
 pydantic
 psycopg2-binary
+sqlalchemy
+numpy
+scipy
+pytest
+pytest-cov
